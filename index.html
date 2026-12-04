@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0e0e10">
+<title>Book & Quill Forge — PDF to Minecraft Bedrock Pages</title>
+<link href="https://fonts.cdnfonts.com/css/minecraftia" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e10;
+    --surface: #18181b;
+    --surface-hover: #202024;
+    --border: #26262c;
+    --border-strong: #35353e;
+    --text: #e6e6ea;
+    --text-muted: #8a8a94;
+    --text-dim: #5a5a64;
+    --accent: #7ea4d8;
+    --accent-hover: #6a90c4;
+    --accent-soft: rgba(126, 164, 216, 0.12);
+    --success: #6bba78;
+    --success-soft: rgba(107, 186, 120, 0.12);
+    --danger: #d87a7a;
+    --warn: #e0b464;
+    --page-bg: #f9eac3;
+    --page-bg-2: #f3dfa9;
+    --page-border: #8b6b4a;
+    --page-text: #3a3a3a;
+    --radius: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  button, input, label { font-family: inherit; }
+  button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+  header { text-align: center; padding: 48px 20px 28px; }
+  header h1 { font-size: 1.55rem; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 10px; }
+  header p { color: var(--text-muted); font-size: 0.88rem; max-width: 580px; margin: 0 auto; line-height: 1.55; padding: 0 4px; }
+  header .tech-note {
+    display: inline-block;
+    margin-top: 14px;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 5px 14px;
+  }
+
+  main { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 0 20px 64px; }
+
+  .upload-area {
+    border: 2px dashed var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: 60px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .upload-area:hover { border-color: var(--accent); background: var(--surface-hover); }
+  .upload-area.dragover { border-color: var(--accent); background: var(--accent-soft); }
+  .upload-area p { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 18px; }
+  .upload-area input[type="file"] { display: none; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 10px 18px; min-height: 40px;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    background: var(--surface-hover); color: var(--text);
+    font-size: 0.85rem; font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .btn:hover { background: #26262c; border-color: #46464f; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #0e0e10; font-weight: 600; }
+  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn-ghost {
+    background: transparent; border-color: var(--border-strong); color: var(--text-muted);
+    padding: 8px 12px; font-size: 0.8rem; min-height: 36px;
+  }
+  .btn-ghost:hover { background: var(--surface-hover); color: var(--text); border-color: #4a4a54; }
+
+  .progress-wrap { margin-top: 24px; display: none; }
+  .progress-wrap.active { display: block; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; }
+  .progress-track { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 2px; transition: width 0.2s ease; }
+
+  .viewer { display: none; }
+  .viewer.active { display: block; }
+
+  .file-header {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 14px;
+  }
+  .file-name-row {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 12px; margin-bottom: 14px; flex-wrap: wrap;
+  }
+  .file-name {
+    font-weight: 600; font-size: 0.95rem; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    max-width: 100%; flex: 1; min-width: 0;
+  }
+  .file-meta { font-size: 0.75rem; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
+
+  .progress-grid { display: grid; gap: 10px; }
+  .prog-row { display: grid; grid-template-columns: 70px 1fr auto; align-items: center; gap: 10px; font-size: 0.78rem; }
+  .prog-row .prog-name { color: var(--text-muted); }
+  .prog-row .prog-track { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .prog-row .prog-fill { height: 100%; width: 0%; border-radius: 3px; transition: width 0.3s ease; }
+  .prog-row .prog-fill.pages { background: var(--accent); }
+  .prog-row .prog-fill.books { background: var(--success); }
+  .prog-row .prog-num {
+    font-variant-numeric: tabular-nums; color: var(--text); font-weight: 500;
+    font-size: 0.75rem; min-width: 76px; text-align: right;
+  }
+
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px;
+  }
+  .stat {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 14px; min-width: 0;
+  }
+  .stat-value {
+    font-size: 1.15rem; font-weight: 600; color: var(--text);
+    font-variant-numeric: tabular-nums; line-height: 1.2;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .stat-value.accent { color: var(--accent); }
+  .stat-value.success { color: var(--success); }
+  .stat-label {
+    font-size: 0.68rem; color: var(--text-dim); text-transform: uppercase;
+    letter-spacing: 0.04em; margin-top: 4px; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .controls-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap; margin-bottom: 14px;
+  }
+
+  .toggle {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 0.8rem; color: var(--text-muted); cursor: pointer;
+    user-select: none; padding: 8px 12px;
+    border-radius: 6px; border: 1px solid var(--border);
+    background: var(--surface);
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    min-height: 40px;
+  }
+  .toggle:hover { background: var(--surface-hover); color: var(--text); border-color: var(--border-strong); }
+  .toggle input[type="checkbox"] {
+    appearance: none; -webkit-appearance: none; width: 15px; height: 15px;
+    border: 1.5px solid var(--border-strong); border-radius: 4px;
+    background: var(--surface); cursor: pointer; position: relative;
+    transition: background 0.15s, border-color 0.15s; flex-shrink: 0;
+  }
+  .toggle input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
+  .toggle input[type="checkbox"]:checked::after {
+    content: ''; position: absolute; left: 4px; top: 0.5px;
+    width: 4px; height: 8px;
+    border: solid #0e0e10; border-width: 0 2px 2px 0; transform: rotate(45deg);
+  }
+
+  .controls-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .detected-details { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 14px; display: none; }
+  .detected-details.active { display: block; }
+  .detected-details summary {
+    cursor: pointer; padding: 8px 12px; user-select: none; list-style: none;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+  }
+  .detected-details summary::-webkit-details-marker { display: none; }
+  .detected-details summary::before {
+    content: '▸'; display: inline-block; margin-right: 8px;
+    transition: transform 0.15s; color: var(--text-dim);
+  }
+  .detected-details[open] summary::before { content: '▾'; }
+  .detected-details summary:hover { color: var(--text); }
+  .detected-details ul {
+    list-style: none; margin-top: 6px; padding: 10px 14px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); max-height: 180px; overflow-y: auto;
+  }
+  .detected-details li {
+    padding: 4px 0; font-family: "SF Mono", Monaco, "Courier New", monospace;
+    font-size: 0.72rem; color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    display: flex; justify-content: space-between; gap: 10px;
+  }
+  .detected-details li:last-child { border-bottom: none; }
+  .detected-details li .d-count { color: var(--accent); flex-shrink: 0; }
+
+  .page-meta {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 10px; font-size: 0.8rem; color: var(--text-muted);
+    margin-bottom: 12px; padding: 0 4px; flex-wrap: wrap;
+  }
+  .page-meta .book-label { font-weight: 500; color: var(--text); }
+  .page-meta .book-done { color: var(--text-dim); font-weight: 400; }
+  .page-meta .page-stats {
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+    font-family: "SF Mono", Monaco, "Courier New", monospace;
+    font-size: 0.72rem; color: var(--text-dim);
+  }
+  .page-meta .page-stats.warn { color: var(--warn); }
+  .page-meta .done-badge { color: var(--success); margin-left: 6px; font-size: 0.72rem; }
+
+  .page-stage { display: flex; justify-content: center; align-items: center; padding: 8px 0 20px; }
+
+  .mc-page {
+    width: 100%; max-width: 380px; aspect-ratio: 4 / 5;
+    background: radial-gradient(ellipse at center, var(--page-bg) 0%, var(--page-bg-2) 100%);
+    border: 2px solid var(--page-border); border-radius: 3px;
+    padding: clamp(14px, 4vw, 20px);
+    box-shadow: inset 0 0 40px rgba(139, 107, 74, 0.1), 0 8px 24px rgba(0, 0, 0, 0.4);
+    position: relative; overflow: hidden;
+  }
+  .mc-page::after {
+    content: ''; position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 10%, rgba(255, 255, 255, 0.16), transparent 55%),
+      radial-gradient(ellipse at 85% 92%, rgba(139, 107, 74, 0.08), transparent 55%);
+    pointer-events: none;
+  }
+  .mc-text {
+    font-family: 'Minecraftia', 'Courier New', monospace;
+    font-size: 12px; line-height: 1.35; color: var(--page-text);
+    white-space: pre-wrap; word-break: break-word;
+    position: relative; z-index: 1; height: 100%; overflow: hidden;
+  }
+
+  .page-nav {
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px; margin: 4px 0 20px; flex-wrap: wrap;
+  }
+  .btn-nav {
+    width: 44px; height: 44px; border-radius: 6px;
+    border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
+    font-size: 0.85rem; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background 0.15s, border-color 0.15s; flex-shrink: 0;
+  }
+  .btn-nav:hover:not(:disabled) { background: var(--surface-hover); border-color: #4a4a54; }
+  .btn-nav:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .jump-input {
+    width: 72px; padding: 10px 8px;
+    border: 1px solid var(--border-strong); border-radius: 6px;
+    background: var(--surface); color: var(--text);
+    font-size: 0.9rem; text-align: center;
+    font-variant-numeric: tabular-nums; min-height: 44px;
+  }
+  .jump-input:focus { outline: none; border-color: var(--accent); }
+  .jump-input::-webkit-outer-spin-button,
+  .jump-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .jump-input { -moz-appearance: textfield; }
+
+  .page-counter {
+    font-size: 0.85rem; color: var(--text-muted);
+    font-variant-numeric: tabular-nums; min-width: 76px; text-align: center;
+  }
+
+  .page-actions { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  .done-toggle {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: 8px; font-size: 0.85rem; color: var(--text-muted); cursor: pointer;
+    user-select: none; padding: 10px 18px; min-height: 44px;
+    border-radius: 6px; border: 1px solid var(--border-strong); background: var(--surface);
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .done-toggle:hover { background: var(--surface-hover); color: var(--text); }
+  .done-toggle.checked { background: var(--success-soft); border-color: rgba(107, 186, 120, 0.4); color: var(--success); }
+  .done-toggle input {
+    appearance: none; -webkit-appearance: none; width: 16px; height: 16px;
+    border: 1.5px solid currentColor; border-radius: 4px;
+    cursor: pointer; position: relative; opacity: 0.6; flex-shrink: 0;
+  }
+  .done-toggle input:checked { opacity: 1; background: var(--success); border-color: var(--success); }
+  .done-toggle input:checked::after {
+    content: ''; position: absolute; left: 4px; top: 0.5px;
+    width: 4px; height: 8px;
+    border: solid #0e0e10; border-width: 0 2px 2px 0; transform: rotate(45deg);
+  }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--surface); color: var(--text);
+    border: 1px solid var(--border-strong);
+    padding: 10px 20px; border-radius: 8px;
+    font-size: 0.82rem; opacity: 0; pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 1000; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    max-width: calc(100vw - 32px); text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  footer {
+    text-align: center; padding: 24px; font-size: 0.75rem;
+    color: var(--text-dim); border-top: 1px solid var(--border); user-select: none;
+  }
+  footer a { color: var(--text-muted); text-decoration: none; font-weight: 500; }
+  footer a:hover { color: var(--accent); }
+
+  /* DEV PANEL */
+  .dev-panel {
+    position: fixed; inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    z-index: 999; display: none; align-items: center; justify-content: center;
+    padding: 16px; overflow-y: auto;
+  }
+  .dev-panel.active { display: flex; }
+
+  .dev-inner {
+    background: #08080a; border: 1px solid #2a2a30; border-radius: 10px;
+    max-width: 760px; width: 100%; max-height: 92vh; overflow-y: auto;
+    padding: 22px; font-family: "SF Mono", Monaco, "Courier New", monospace;
+    font-size: 12px; color: #b0b0b8; line-height: 1.55;
+  }
+  .dev-inner::-webkit-scrollbar { width: 8px; }
+  .dev-inner::-webkit-scrollbar-track { background: #0e0e10; }
+  .dev-inner::-webkit-scrollbar-thumb { background: #2a2a30; border-radius: 4px; }
+
+  .dev-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; gap: 12px; }
+  .dev-head h2 {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 0.85rem; color: #7ea4d8;
+    text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700;
+  }
+  .dev-close {
+    background: #1a1a1e; border: 1px solid #2a2a30; color: #b0b0b8;
+    width: 32px; height: 32px; border-radius: 6px; cursor: pointer;
+    font-size: 16px; line-height: 1; display: inline-flex;
+    align-items: center; justify-content: center;
+  }
+  .dev-close:hover { background: #2a2a32; color: #e6e6ea; }
+
+  .dev-section { margin-bottom: 18px; }
+  .dev-section h3 {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #e6e6ea; font-size: 0.7rem; text-transform: uppercase;
+    letter-spacing: 0.06em; margin-bottom: 8px; padding-bottom: 6px;
+    border-bottom: 1px solid #2a2a30; font-weight: 600;
+  }
+
+  .dev-line {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 12px; padding: 3px 0; font-size: 11.5px;
+  }
+  .dev-line .k { color: #7a7a84; white-space: nowrap; }
+  .dev-line .v {
+    color: #e6e6ea; text-align: right; word-break: break-all;
+    font-variant-numeric: tabular-nums;
+  }
+  .dev-line .v.good { color: #6bba78; }
+  .dev-line .v.bad { color: #d87a7a; }
+  .dev-line .v.warn { color: #e0b464; }
+  .dev-line .v.dim { color: #5a5a64; }
+
+  .dev-input {
+    background: #0c0c0e; border: 1px solid #2a2a30; color: #e6e6ea;
+    padding: 4px 8px; border-radius: 4px;
+    font-family: inherit; font-size: 11px;
+    width: 84px; text-align: right;
+  }
+  .dev-input:focus { outline: none; border-color: #7ea4d8; }
+  .dev-input::-webkit-outer-spin-button,
+  .dev-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .dev-input { -moz-appearance: textfield; }
+
+  .dev-book-list {
+    max-height: 200px; overflow-y: auto;
+    background: #0c0c0e; border: 1px solid #1c1c20; border-radius: 6px;
+    padding: 8px 10px; margin-top: 6px;
+  }
+  .dev-book-row {
+    display: grid; grid-template-columns: 64px 1fr 70px;
+    align-items: center; gap: 8px; padding: 2px 0; font-size: 10.5px;
+  }
+  .dev-book-row .bk-label { color: #7a7a84; }
+  .dev-book-row .bk-bar { height: 4px; background: #1c1c20; border-radius: 2px; overflow: hidden; }
+  .dev-book-row .bk-bar > div { height: 100%; background: #6bba78; transition: width 0.2s; }
+  .dev-book-row .bk-num { text-align: right; color: #b0b0b8; font-variant-numeric: tabular-nums; }
+  .dev-book-row.full .bk-num { color: #6bba78; }
+
+  .dev-list {
+    max-height: 140px; overflow-y: auto;
+    background: #0c0c0e; border: 1px solid #1c1c20; border-radius: 6px;
+    padding: 6px 10px; margin-top: 6px;
+  }
+  .dev-list-row {
+    display: flex; justify-content: space-between; gap: 10px;
+    padding: 2px 0; font-size: 10.5px; color: #8a8a94;
+    border-bottom: 1px solid #141418;
+  }
+  .dev-list-row:last-child { border-bottom: none; }
+  .dev-list-row .txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
+  .dev-list-row .cnt { color: #7ea4d8; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+
+  .dev-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+  .dev-btn {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 11px; padding: 7px 12px; background: #1a1a1e;
+    border: 1px solid #2a2a30; color: #b0b0b8; border-radius: 5px;
+    cursor: pointer; font-weight: 500;
+  }
+  .dev-btn:hover { background: #2a2a32; color: #e6e6ea; }
+  .dev-btn.danger { color: #d87a7a; }
+  .dev-btn.danger:hover { background: rgba(216, 122, 122, 0.1); }
+
+  .dev-empty { color: #5a5a64; font-style: italic; padding: 8px 0; font-size: 11px; }
+
+  @media (max-width: 720px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .stat-value { font-size: 1.05rem; }
+    .prog-row { grid-template-columns: 60px 1fr auto; }
+    .prog-row .prog-num { min-width: 66px; }
+  }
+  @media (max-width: 560px) {
+    header { padding: 32px 16px 24px; }
+    header h1 { font-size: 1.25rem; }
+    header p { font-size: 0.82rem; }
+    main { padding: 0 14px 48px; }
+    .upload-area { padding: 44px 16px; }
+    .file-header { padding: 14px 16px; }
+    .file-name { font-size: 0.88rem; }
+    .stat { padding: 10px 12px; }
+    .stat-value { font-size: 0.98rem; }
+    .stat-label { font-size: 0.62rem; }
+    .controls-row { flex-direction: column; align-items: stretch; }
+    .controls-actions { justify-content: space-between; }
+    .controls-actions .btn { flex: 1; }
+    .page-actions { flex-direction: column; align-items: stretch; }
+    .page-actions .btn, .done-toggle { width: 100%; }
+    .page-meta { flex-direction: column; align-items: flex-start; gap: 4px; }
+    .mc-text { font-size: 11px; }
+    .page-nav { gap: 6px; }
+    .jump-input { width: 64px; }
+    .btn-nav { width: 40px; height: 40px; }
+    .dev-inner { padding: 16px; font-size: 11px; }
+    .dev-line { font-size: 10.5px; }
+  }
+  @media (max-width: 380px) {
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .stat-value { font-size: 0.9rem; }
+    .prog-row { grid-template-columns: 52px 1fr; gap: 6px; }
+    .prog-row .prog-num { grid-column: 1 / -1; text-align: left; font-size: 0.7rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Book &amp; Quill Forge</h1>
+  <p>Text is paginated using Minecraft's real visual constraints — 14 lines per page, 121&nbsp;px width per line, and a safety buffer below the 256-character hard cap.</p>
+  <span class="tech-note">Conservative defaults · 240 chars · 14 lines · 118 px</span>
+</header>
+
+<main>
+  <div class="upload-area" id="uploadArea">
+    <p>Drop a PDF here or click to browse</p>
+    <input type="file" id="fileInput" accept=".pdf,application/pdf">
+    <button class="btn btn-primary" id="browseBtn" type="button">Choose PDF</button>
+  </div>
+
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-label">
+      <span id="progressLabel">Reading PDF…</span>
+      <span id="progressPercent">0%</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+
+  <div class="viewer" id="viewer">
+    <div class="file-header">
+      <div class="file-name-row">
+        <span class="file-name" id="fileName">—</span>
+        <span class="file-meta" id="fileMeta"></span>
+      </div>
+      <div class="progress-grid">
+        <div class="prog-row">
+          <span class="prog-name">Pages</span>
+          <div class="prog-track"><div class="prog-fill pages" id="pagesFill"></div></div>
+          <span class="prog-num" id="pagesNum">0 / 0</span>
+        </div>
+        <div class="prog-row">
+          <span class="prog-name">Books</span>
+          <div class="prog-track"><div class="prog-fill books" id="booksFill"></div></div>
+          <span class="prog-num" id="booksNum">0 / 0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat">
+        <div class="stat-value accent" id="statQuills">0</div>
+        <div class="stat-label">Book &amp; Quills</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="statPages">0</div>
+        <div class="stat-label">Total pages</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="statChars">0</div>
+        <div class="stat-label">Characters</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value success" id="statPercent">0%</div>
+        <div class="stat-label">Complete</div>
+      </div>
+    </div>
+
+    <div class="controls-row">
+      <label class="toggle">
+        <input type="checkbox" id="filterToggle" checked>
+        <span>Filter headers &amp; page numbers</span>
+      </label>
+      <div class="controls-actions">
+        <button class="btn-ghost" id="resetProgressBtn" type="button">Reset</button>
+        <button class="btn-ghost" id="newFileBtn" type="button">New PDF</button>
+      </div>
+    </div>
+
+    <details class="detected-details" id="detectedDetails">
+      <summary>Detected <span id="detectedCount">0</span> repeated header/footer lines</summary>
+      <ul id="detectedList"></ul>
+    </details>
+
+    <div class="page-meta">
+      <span>
+        <span class="book-label" id="bookPageLabel">Book 1 · Page 1 of 50</span>
+        <span class="book-done" id="bookDoneLabel"></span>
+      </span>
+      <span class="page-stats" id="pageStats">0/14 lines · 0/240 chars</span>
+    </div>
+
+    <div class="page-stage">
+      <div class="mc-page">
+        <div class="mc-text" id="mcText"></div>
+      </div>
+    </div>
+
+    <div class="page-nav">
+      <button class="btn-nav" id="prevBtn" type="button" title="Previous (←)">&#9664;</button>
+      <input type="number" class="jump-input" id="jumpInput" min="1" value="1" inputmode="numeric">
+      <span class="page-counter" id="pageCounter">1 / 1</span>
+      <button class="btn-nav" id="nextBtn" type="button" title="Next (→)">&#9654;</button>
+    </div>
+
+    <div class="page-actions">
+      <button class="btn btn-primary" id="copyBtn" type="button">Copy text</button>
+      <label class="done-toggle" id="doneToggle">
+        <input type="checkbox" id="doneCheck">
+        <span>Mark as done</span>
+      </label>
+    </div>
+  </div>
+</main>
+
+<footer>
+  Crafted by <a href="#" rel="noopener">griffy</a>
+</footer>
+
+<div class="toast" id="toast">Copied to clipboard</div>
+
+<div class="dev-panel" id="devPanel">
+  <div class="dev-inner">
+    <div class="dev-head">
+      <h2>Dev Panel</h2>
+      <button class="dev-close" id="devClose" type="button" aria-label="Close">✕</button>
+    </div>
+    <div id="devContent"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+/* ── Minecraft Bedrock visual constraints ──
+   256 chars is the hard cap, but the game is known to cut early
+   and formatting codes eat into it. We default to a safe 240.
+   14 lines and 121 px per line are visual hard limits. */
+let MAX_CHARS   = 240;
+let MAX_LINES   = 14;
+let MAX_PIXELS  = 118;
+
+const PAGES_PER_BOOK = 50;
+const BATCH_SIZE = 8;
+const MIN_PAGES_FOR_DETECTION = 5;
+const REPEAT_THRESHOLD_RATIO = 0.4;
+const EDGE_LINES = 3;
+
+/* Per-character pixel advance in Minecraft's default font.
+   Values include the 1px spacing glyphs carry. Conservative
+   estimates: when in doubt, we guess wider (safer). */
+const CHAR_PIXELS = {
+  ' ': 4, '!': 3, '"': 5, '#': 6, '$': 6, '%': 7, '&': 7, "'": 3,
+  '(': 4, ')': 4, '*': 5, '+': 6, ',': 3, '-': 6, '.': 3, '/': 6,
+  '0': 6, '1': 6, '2': 6, '3': 6, '4': 6, '5': 6, '6': 6, '7': 6, '8': 6, '9': 6,
+  ':': 3, ';': 3, '<': 5, '=': 6, '>': 5, '?': 6, '@': 7,
+  'A': 6, 'B': 6, 'C': 6, 'D': 6, 'E': 6, 'F': 6, 'G': 6, 'H': 6, 'I': 4, 'J': 6,
+  'K': 6, 'L': 6, 'M': 6, 'N': 6, 'O': 6, 'P': 6, 'Q': 6, 'R': 6, 'S': 6, 'T': 6,
+  'U': 6, 'V': 6, 'W': 8, 'X': 6, 'Y': 6, 'Z': 6,
+  '[': 4, '\\': 6, ']': 4, '^': 6, '_': 6, '`': 3,
+  'a': 6, 'b': 6, 'c': 6, 'd': 6, 'e': 6, 'f': 5, 'g': 6, 'h': 6, 'i': 2, 'j': 6,
+  'k': 6, 'l': 2, 'm': 6, 'n': 6, 'o': 6, 'p': 6, 'q': 6, 'r': 6, 's': 6, 't': 4,
+  'u': 6, 'v': 6, 'w': 6, 'x': 6, 'y': 6, 'z': 6,
+  '{': 4, '|': 3, '}': 4, '~': 7
+};
+const DEFAULT_CHAR_PIXELS = 7;
+
+function charPixelWidth(ch) {
+  const w = CHAR_PIXELS[ch];
+  return w !== undefined ? w : DEFAULT_CHAR_PIXELS;
+}
+
+function linePixelWidth(line) {
+  let w = 0;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '§' && i + 1 < line.length) { i++; continue; }
+    w += charPixelWidth(ch);
+  }
+  return w;
+}
+
+const PAGE_NUM_RE = /^[\s\-–—._]*(\d{1,4}|[ivxlcdm]{1,7})[\s\-–—._]*$/i;
+const PAGE_LABEL_RE = /^\s*(page|pg\.?|p\.)\s*\d+(\s*(of|\/|de)\s*\d+)?\s*$/i;
+
+const $ = (id) => document.getElementById(id);
+
+const uploadArea = $('uploadArea');
+const fileInput = $('fileInput');
+const browseBtn = $('browseBtn');
+const progressWrap = $('progressWrap');
+const progressLabel = $('progressLabel');
+const progressPercent = $('progressPercent');
+const progressFill = $('progressFill');
+const viewer = $('viewer');
+const fileName = $('fileName');
+const fileMeta = $('fileMeta');
+const pagesFill = $('pagesFill');
+const booksFill = $('booksFill');
+const pagesNum = $('pagesNum');
+const booksNum = $('booksNum');
+const statQuills = $('statQuills');
+const statPages = $('statPages');
+const statChars = $('statChars');
+const statPercent = $('statPercent');
+const filterToggle = $('filterToggle');
+const resetProgressBtn = $('resetProgressBtn');
+const newFileBtn = $('newFileBtn');
+const detectedDetails = $('detectedDetails');
+const detectedCount = $('detectedCount');
+const detectedList = $('detectedList');
+const bookPageLabel = $('bookPageLabel');
+const bookDoneLabel = $('bookDoneLabel');
+const pageStats = $('pageStats');
+const mcText = $('mcText');
+const prevBtn = $('prevBtn');
+const nextBtn = $('nextBtn');
+const jumpInput = $('jumpInput');
+const pageCounter = $('pageCounter');
+const copyBtn = $('copyBtn');
+const doneCheck = $('doneCheck');
+const doneToggle = $('doneToggle');
+const toast = $('toast');
+const devPanel = $('devPanel');
+const devClose = $('devClose');
+const devContent = $('devContent');
+
+const app = {
+  pages: [],
+  done: new Set(),
+  current: 0,
+  rawPageLines: [],
+  repeatedSet: new Set(),
+  repeatedOriginals: new Map(),
+  repeatedCounts: new Map(),
+  filterHeaders: true,
+  storageKey: '',
+  busy: false,
+  fileInfo: null,
+  stats: null
+};
+
+const nf = new Intl.NumberFormat('en-US');
+const normalize = (s) => (s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+const yieldToUI = () => new Promise((r) => setTimeout(r, 0));
+const fmtNum = (n) => nf.format(n);
+
+uploadArea.addEventListener('click', () => fileInput.click());
+browseBtn.addEventListener('click', (e) => { e.stopPropagation(); fileInput.click(); });
+uploadArea.addEventListener('dragover', (e) => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+uploadArea.addEventListener('drop', (e) => {
+  e.preventDefault();
+  uploadArea.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type === 'application/pdf') handleFile(file);
+});
+fileInput.addEventListener('change', () => {
+  const file = fileInput.files[0];
+  if (file) handleFile(file);
+});
+
+resetProgressBtn.addEventListener('click', () => {
+  if (app.pages.length === 0) return;
+  app.done.clear();
+  persistProgress();
+  updateAll();
+  renderPage();
+  showToast('Progress reset');
+});
+
+newFileBtn.addEventListener('click', () => resetEverything());
+
+filterToggle.addEventListener('change', async () => {
+  if (app.busy || app.rawPageLines.length === 0) return;
+  app.filterHeaders = filterToggle.checked;
+  app.busy = true;
+  await repaginate();
+  app.busy = false;
+});
+
+prevBtn.addEventListener('click', () => goTo(app.current - 1));
+nextBtn.addEventListener('click', () => goTo(app.current + 1));
+
+jumpInput.addEventListener('change', () => {
+  const n = parseInt(jumpInput.value, 10);
+  if (!isNaN(n)) goTo(n - 1);
+});
+jumpInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    const n = parseInt(jumpInput.value, 10);
+    if (!isNaN(n)) goTo(n - 1);
+    jumpInput.blur();
+  }
+});
+
+copyBtn.addEventListener('click', () => copyCurrentPage());
+doneCheck.addEventListener('change', () => toggleDone(app.current));
+
+document.addEventListener('keydown', (e) => {
+  if (!viewer.classList.contains('active')) return;
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(app.current - 1); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); goTo(app.current + 1); }
+  else if (e.key.toLowerCase() === 'd') { e.preventDefault(); toggleDone(app.current); }
+  else if (e.key.toLowerCase() === 'c' && !e.metaKey && !e.ctrlKey) { e.preventDefault(); copyCurrentPage(); }
+});
+
+/* ── Secret dev trigger: type "griffy" anywhere, or 5 taps on footer credit ── */
+let devBuffer = '';
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key.length !== 1) return;
+  devBuffer = (devBuffer + e.key.toLowerCase()).slice(-12);
+  if (devBuffer.includes('griffy')) { devBuffer = ''; toggleDevPanel(); }
+});
+let footerTaps = [];
+document.querySelector('footer').addEventListener('click', () => {
+  const now = Date.now();
+  footerTaps = footerTaps.filter((t) => now - t < 600);
+  footerTaps.push(now);
+  if (footerTaps.length >= 5) { footerTaps = []; toggleDevPanel(); }
+});
+devClose.addEventListener('click', () => toggleDevPanel());
+devPanel.addEventListener('click', (e) => { if (e.target === devPanel) toggleDevPanel(); });
+
+let devOpen = false;
+function toggleDevPanel() {
+  devOpen = !devOpen;
+  devPanel.classList.toggle('active', devOpen);
+  if (devOpen) renderDevPanel();
+}
+
+/* ── PDF handling ── */
+function getStorageKey(file) {
+  const name = file.name.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+  return 'bookforge_v1_' + name + '_' + file.size;
+}
+
+function formatBytes(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+function setProgress(pct, label) {
+  progressFill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+  progressPercent.textContent = Math.round(pct) + '%';
+  if (label) progressLabel.textContent = label;
+}
+
+async function handleFile(file) {
+  if (app.busy) return;
+  app.busy = true;
+  resetEverything(true);
+  uploadArea.style.display = 'none';
+  progressWrap.classList.add('active');
+  setProgress(0, 'Reading PDF…');
+
+  const t0 = performance.now();
+  try {
+    app.storageKey = getStorageKey(file);
+    app.fileInfo = { name: file.name, size: file.size, type: file.type };
+    fileName.textContent = file.name;
+    fileName.title = file.name;
+    fileMeta.textContent = formatBytes(file.size);
+
+    const arrayBuffer = await file.arrayBuffer();
+    setProgress(3, 'Loading document…');
+    const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+    const pdf = await loadingTask.promise;
+    const numPages = pdf.numPages;
+
+    const results = new Array(numPages);
+    const totalBatches = Math.ceil(numPages / BATCH_SIZE);
+    const t1 = performance.now();
+
+    for (let b = 0; b < totalBatches; b++) {
+      const start = b * BATCH_SIZE;
+      const end = Math.min(start + BATCH_SIZE, numPages);
+      const nums = [];
+      const promises = [];
+      for (let n = start; n < end; n++) {
+        nums.push(n);
+        promises.push(pdf.getPage(n + 1).then((p) => p.getTextContent()).catch(() => null));
+      }
+      const batch = await Promise.all(promises);
+      for (let i = 0; i < nums.length; i++) results[nums[i]] = batch[i];
+      const pct = 5 + ((b + 1) / totalBatches) * 55;
+      setProgress(pct, 'Extracting text · page ' + end + ' of ' + numPages);
+      await yieldToUI();
+    }
+    const t2 = performance.now();
+
+    app.rawPageLines = results.map((tc) => (tc ? linesFromTextContent(tc) : []));
+    const rawCharCount = app.rawPageLines.reduce(
+      (s, lines) => s + lines.reduce((a, l) => a + l.length, 0), 0
+    );
+
+    setProgress(62, 'Detecting headers and page numbers…');
+    const detection = detectRepeatedLines(app.rawPageLines);
+    app.repeatedSet = detection.set;
+    app.repeatedOriginals = detection.originals;
+    app.repeatedCounts = detection.counts;
+    updateDetectedUI();
+
+    setProgress(68, 'Paginating with pixel-accurate limits…');
+    await repaginate();
+
+    loadProgress();
+
+    app.stats = {
+      pdfPages: numPages,
+      rawChars: rawCharCount,
+      extractedAt: new Date().toISOString(),
+      loadMs: Math.round(t1 - t0),
+      extractMs: Math.round(t2 - t1),
+      paginateMs: 0
+    };
+
+    viewer.classList.add('active');
+    setProgress(100, 'Done');
+    setTimeout(() => progressWrap.classList.remove('active'), 500);
+
+    updateAll();
+    renderPage();
+    if (devOpen) renderDevPanel();
+  } catch (err) {
+    console.error(err);
+    progressLabel.textContent = 'Could not read PDF. Please try another file.';
+    setProgress(100, '');
+  } finally {
+    app.busy = false;
+  }
+}
+
+function linesFromTextContent(textContent) {
+  const items = textContent.items;
+  if (!items.length) return [];
+  const lineMap = new Map();
+  for (const item of items) {
+    if (!item.str || !item.str.trim()) continue;
+    const y = Math.round(item.transform[5] * 10) / 10;
+    if (!lineMap.has(y)) lineMap.set(y, []);
+    lineMap.get(y).push(item);
+  }
+  const sortedYs = Array.from(lineMap.keys()).sort((a, b) => b - a);
+  const lines = [];
+  for (const y of sortedYs) {
+    const lineItems = lineMap.get(y).sort((a, b) => a.transform[4] - b.transform[4]);
+    const line = lineItems.map((i) => i.str).join(' ').replace(/\s+/g, ' ').trim();
+    if (line) lines.push(line);
+  }
+  return lines;
+}
+
+function detectRepeatedLines(pagesLines) {
+  const N = pagesLines.length;
+  const originals = new Map();
+  if (N < MIN_PAGES_FOR_DETECTION) return { set: new Set(), originals, counts: new Map() };
+
+  const counts = new Map();
+  for (const lines of pagesLines) {
+    const edges = new Set();
+    const headCount = Math.min(EDGE_LINES, lines.length);
+    for (let i = 0; i < headCount; i++) {
+      const n = normalize(lines[i]);
+      if (n.length > 1) { edges.add(n); if (!originals.has(n)) originals.set(n, lines[i].trim()); }
+    }
+    for (let i = Math.max(0, lines.length - EDGE_LINES); i < lines.length; i++) {
+      const n = normalize(lines[i]);
+      if (n.length > 1) { edges.add(n); if (!originals.has(n)) originals.set(n, lines[i].trim()); }
+    }
+    for (const e of edges) counts.set(e, (counts.get(e) || 0) + 1);
+  }
+
+  const threshold = Math.max(3, Math.ceil(N * REPEAT_THRESHOLD_RATIO));
+  const set = new Set();
+  for (const [line, count] of counts) if (count >= threshold) set.add(line);
+  return { set, originals, counts };
+}
+
+function filterLines(lines, repeatedSet) {
+  const out = [];
+  for (let idx = 0; idx < lines.length; idx++) {
+    const raw = lines[idx];
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    if (PAGE_NUM_RE.test(trimmed)) continue;
+    if (PAGE_LABEL_RE.test(trimmed)) continue;
+    const isEdge = idx < EDGE_LINES || idx >= lines.length - EDGE_LINES;
+    if (isEdge && repeatedSet.has(normalize(raw))) continue;
+    out.push(trimmed);
+  }
+  return out;
+}
+
+/* ── Smart line grouping ──
+   PDF line breaks don't always match paragraph breaks. We try to
+   merge lines that flow together and break where a real paragraph
+   or heading ends, so word-wrap can re-flow naturally. */
+function groupLinesIntoBlocks(lines) {
+  if (lines.length === 0) return [];
+  if (lines.length < 5) return lines.slice();
+
+  const avg = lines.reduce((s, l) => s + l.length, 0) / lines.length;
+  const shortThreshold = Math.max(20, avg * 0.55);
+
+  const blocks = [];
+  let current = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    current.push(lines[i]);
+    if (i === lines.length - 1) { blocks.push(current.join(' ')); current = []; break; }
+
+    const line = lines[i].trim();
+    const isShort = line.length < shortThreshold;
+    const isHeading = /^(chapter|part|section|book|prologue|epilogue|introduction|preface|appendix|volume|act|scene|interlude)\b/i.test(line);
+    const endsColon = /:$/.test(line);
+
+    if (isShort || isHeading || endsColon) {
+      blocks.push(current.join(' '));
+      current = [];
+    }
+  }
+  if (current.length > 0) blocks.push(current.join(' '));
+  return blocks;
+}
+
+/* Wrap a block of text into Minecraft lines. Uses pixel widths
+   per character, including the 1px spacing glyphs carry. */
+function wrapBlock(text) {
+  const words = text.split(/\s+/).filter((w) => w.length > 0);
+  if (words.length === 0) return [];
+
+  const lines = [];
+  let line = '';
+  let lineWidth = 0;
+
+  for (const word of words) {
+    const wordWidth = linePixelWidth(word);
+
+    if (wordWidth > MAX_PIXELS) {
+      if (line) { lines.push(line); line = ''; lineWidth = 0; }
+      let remaining = word;
+      while (remaining.length > 0) {
+        let chunk = '';
+        let chunkWidth = 0;
+        for (const ch of remaining) {
+          const w = charPixelWidth(ch);
+          if (chunk && chunkWidth + w > MAX_PIXELS) break;
+          chunk += ch;
+          chunkWidth += w;
+        }
+        if (!chunk) chunk = remaining[0];
+        lines.push(chunk);
+        remaining = remaining.slice(chunk.length);
+      }
+      continue;
+    }
+
+    const spaceWidth = line ? charPixelWidth(' ') : 0;
+    const newWidth = lineWidth + spaceWidth + wordWidth;
+
+    if (newWidth > MAX_PIXELS && line) {
+      lines.push(line);
+      line = word;
+      lineWidth = wordWidth;
+    } else {
+      line += (line ? ' ' : '') + word;
+      lineWidth = newWidth;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+async function repaginate() {
+  const t0 = performance.now();
+  const allBlocks = [];
+
+  for (let p = 0; p < app.rawPageLines.length; p++) {
+    const filtered = app.filterHeaders
+      ? filterLines(app.rawPageLines[p], app.repeatedSet)
+      : app.rawPageLines[p].filter((l) => l.trim());
+    if (filtered.length === 0) continue;
+    const blocks = groupLinesIntoBlocks(filtered);
+    for (const b of blocks) allBlocks.push(b);
+  }
+
+  const pages = [];
+  let pageLines = [];
+  let pageChars = 0;
+  let counter = 0;
+
+  const flushPage = () => {
+    if (pageLines.length > 0) {
+      pages.push(pageLines.join('\n'));
+      pageLines = [];
+      pageChars = 0;
+    }
+  };
+
+  const pushLine = (line) => {
+    if (!line) return;
+    const sep = pageLines.length > 0 ? 1 : 0;
+    if (pageChars + sep + line.length > MAX_CHARS || pageLines.length >= MAX_LINES) {
+      flushPage();
+    }
+    pageLines.push(line);
+    pageChars += (pageLines.length > 1 ? 1 : 0) + line.length;
+  };
+
+  for (const block of allBlocks) {
+    const wrapped = wrapBlock(block);
+    for (const line of wrapped) pushLine(line);
+    counter++;
+    if (counter % 200 === 0) await yieldToUI();
+  }
+  flushPage();
+
+  const oldCurrent = app.current;
+  app.pages = pages;
+
+  const newDone = new Set();
+  for (const idx of app.done) if (idx < app.pages.length) newDone.add(idx);
+  app.done = newDone;
+
+  app.current = Math.min(Math.max(0, oldCurrent), Math.max(0, app.pages.length - 1));
+  if (app.stats) app.stats.paginateMs = Math.round(performance.now() - t0);
+
+  persistProgress();
+  updateAll();
+  renderPage();
+  if (devOpen) renderDevPanel();
+}
+
+/* ── View / render ── */
+function goTo(index) {
+  if (app.pages.length === 0) return;
+  const clamped = Math.max(0, Math.min(app.pages.length - 1, index));
+  if (clamped === app.current) return;
+  app.current = clamped;
+  renderPage();
+}
+
+function toggleDone(index) {
+  if (index < 0 || index >= app.pages.length) return;
+  if (app.done.has(index)) app.done.delete(index);
+  else app.done.add(index);
+  persistProgress();
+  updateAll();
+  renderPage();
+}
+
+function booksCompleted() {
+  if (app.pages.length === 0) return 0;
+  const totalBooks = Math.ceil(app.pages.length / PAGES_PER_BOOK);
+  let completed = 0;
+  for (let b = 0; b < totalBooks; b++) {
+    const start = b * PAGES_PER_BOOK;
+    const end = Math.min(start + PAGES_PER_BOOK, app.pages.length);
+    let allDone = true;
+    for (let i = start; i < end; i++) if (!app.done.has(i)) { allDone = false; break; }
+    if (allDone) completed++;
+  }
+  return completed;
+}
+
+function totalChars() {
+  return app.pages.reduce((s, p) => s + p.length, 0);
+}
+
+function updateAll() {
+  const total = app.pages.length;
+  const done = app.done.size;
+  const totalBooks = total > 0 ? Math.ceil(total / PAGES_PER_BOOK) : 0;
+  const doneBooks = booksCompleted();
+  const chars = totalChars();
+  const pct = total > 0 ? (done / total) * 100 : 0;
+
+  pagesFill.style.width = (total > 0 ? (done / total) * 100 : 0) + '%';
+  booksFill.style.width = (totalBooks > 0 ? (doneBooks / totalBooks) * 100 : 0) + '%';
+  pagesNum.textContent = done + ' / ' + total;
+  booksNum.textContent = doneBooks + ' / ' + totalBooks;
+
+  statQuills.textContent = fmtNum(totalBooks);
+  statPages.textContent = fmtNum(total);
+  statChars.textContent = fmtNum(chars);
+  statPercent.textContent = Math.round(pct) + '%';
+
+  if (devOpen) renderDevPanel();
+}
+
+function renderPage() {
+  const total = app.pages.length;
+  if (total === 0) {
+    mcText.textContent = '';
+    bookPageLabel.textContent = '—';
+    bookDoneLabel.textContent = '';
+    pageStats.textContent = `0/${MAX_LINES} lines · 0/${MAX_CHARS} chars`;
+    pageStats.classList.remove('warn');
+    pageCounter.textContent = '0 / 0';
+    jumpInput.value = 1;
+    jumpInput.max = 1;
+    prevBtn.disabled = true;
+    nextBtn.disabled = true;
+    doneCheck.checked = false;
+    doneToggle.classList.remove('checked');
+    return;
+  }
+
+  const idx = app.current;
+  const page = app.pages[idx];
+  const linesArr = page.split('\n');
+  const bookNum = Math.floor(idx / PAGES_PER_BOOK) + 1;
+  const pageInBook = (idx % PAGES_PER_BOOK) + 1;
+  const bookStart = (bookNum - 1) * PAGES_PER_BOOK;
+  const bookEnd = Math.min(bookStart + PAGES_PER_BOOK, total);
+  let bookDone = 0;
+  for (let i = bookStart; i < bookEnd; i++) if (app.done.has(i)) bookDone++;
+  const bookTotal = bookEnd - bookStart;
+  const isDone = app.done.has(idx);
+
+  mcText.textContent = page;
+
+  bookPageLabel.innerHTML =
+    'Book ' + bookNum + ' · Page ' + pageInBook + ' of ' + bookTotal +
+    (isDone ? ' <span class="done-badge">✓</span>' : '');
+  bookDoneLabel.textContent = '· ' + bookDone + '/' + bookTotal + ' done';
+
+  const atCharLimit = page.length >= MAX_CHARS;
+  const atLineLimit = linesArr.length >= MAX_LINES;
+  pageStats.textContent = `${linesArr.length}/${MAX_LINES} lines · ${page.length}/${MAX_CHARS} chars`;
+  pageStats.classList.toggle('warn', atCharLimit || atLineLimit);
+
+  pageCounter.textContent = (idx + 1) + ' / ' + total;
+  jumpInput.max = total;
+  jumpInput.value = idx + 1;
+
+  prevBtn.disabled = idx === 0;
+  nextBtn.disabled = idx === total - 1;
+
+  doneCheck.checked = isDone;
+  doneToggle.classList.toggle('checked', isDone);
+}
+
+/* ── Persistence ── */
+function persistProgress() {
+  if (!app.storageKey) return;
+  try { localStorage.setItem(app.storageKey, JSON.stringify(Array.from(app.done))); } catch (e) {}
+}
+
+function loadProgress() {
+  if (!app.storageKey) return;
+  try {
+    const raw = localStorage.getItem(app.storageKey);
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) app.done = new Set(arr.filter((n) => typeof n === 'number' && n >= 0));
+    }
+  } catch (e) { app.done = new Set(); }
+}
+
+/* ── UI helpers ── */
+function updateDetectedUI() {
+  const originals = Array.from(app.repeatedOriginals.entries())
+    .filter(([n]) => app.repeatedSet.has(n))
+    .map(([n, v]) => ({ text: v, count: app.repeatedCounts.get(n) || 0 }));
+
+  if (originals.length === 0) {
+    detectedDetails.classList.remove('active');
+    return;
+  }
+  detectedDetails.classList.add('active');
+  detectedCount.textContent = originals.length;
+  detectedList.innerHTML = '';
+  for (const item of originals) {
+    const li = document.createElement('li');
+    const txt = document.createElement('span');
+    txt.textContent = item.text;
+    txt.title = item.text;
+    txt.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0';
+    const cnt = document.createElement('span');
+    cnt.className = 'd-count';
+    cnt.textContent = '×' + item.count;
+    li.appendChild(txt);
+    li.appendChild(cnt);
+    detectedList.appendChild(li);
+  }
+}
+
+async function copyCurrentPage() {
+  if (app.pages.length === 0) return;
+  const text = app.pages[app.current];
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast('Copied to clipboard');
+    const orig = copyBtn.textContent;
+    copyBtn.textContent = 'Copied';
+    setTimeout(() => { copyBtn.textContent = orig; }, 1200);
+  } catch (e) {
+    showToast('Copy failed — select the text manually');
+  }
+}
+
+function showToast(message) {
+  toast.textContent = message;
+  toast.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => toast.classList.remove('show'), 1800);
+}
+
+function resetEverything(silent) {
+  app.pages = [];
+  app.done = new Set();
+  app.current = 0;
+  app.rawPageLines = [];
+  app.repeatedSet = new Set();
+  app.repeatedOriginals = new Map();
+  app.repeatedCounts = new Map();
+  app.filterHeaders = true;
+  app.storageKey = '';
+  app.fileInfo = null;
+  app.stats = null;
+  app.busy = false;
+
+  filterToggle.checked = true;
+  fileInput.value = '';
+  fileName.textContent = '—';
+  fileMeta.textContent = '';
+  detectedDetails.classList.remove('active');
+  detectedList.innerHTML = '';
+  detectedCount.textContent = '0';
+  progressWrap.classList.remove('active');
+  setProgress(0, 'Reading PDF…');
+
+  pagesFill.style.width = '0%';
+  booksFill.style.width = '0%';
+  pagesNum.textContent = '0 / 0';
+  booksNum.textContent = '0 / 0';
+  statQuills.textContent = '0';
+  statPages.textContent = '0';
+  statChars.textContent = '0';
+  statPercent.textContent = '0%';
+
+  if (!silent) {
+    uploadArea.style.display = 'block';
+    viewer.classList.remove('active');
+    mcText.textContent = '';
+    bookPageLabel.textContent = 'Book 1 · Page 1 of 50';
+    bookDoneLabel.textContent = '';
+    pageStats.textContent = `0/${MAX_LINES} lines · 0/${MAX_CHARS} chars`;
+    pageStats.classList.remove('warn');
+    pageCounter.textContent = '0 / 0';
+    jumpInput.value = 1;
+    doneCheck.checked = false;
+    doneToggle.classList.remove('checked');
+  }
+  if (devOpen) renderDevPanel();
+}
+
+/* ── Dev panel ── */
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function computePageStats() {
+  if (app.pages.length === 0) return null;
+  let minChars = Infinity, maxChars = 0, totalCharsSum = 0;
+  let minLines = Infinity, maxLines = 0, totalLinesSum = 0;
+  let charLimited = 0, lineLimited = 0, pixelOverflow = 0;
+  for (const page of app.pages) {
+    const lines = page.split('\n');
+    const chars = page.length;
+    minChars = Math.min(minChars, chars); maxChars = Math.max(maxChars, chars); totalCharsSum += chars;
+    minLines = Math.min(minLines, lines.length); maxLines = Math.max(maxLines, lines.length); totalLinesSum += lines.length;
+    if (chars >= MAX_CHARS) charLimited++;
+    if (lines.length >= MAX_LINES) lineLimited++;
+    for (const line of lines) if (linePixelWidth(line) > MAX_PIXELS) { pixelOverflow++; break; }
+  }
+  return {
+    minChars, maxChars, avgChars: Math.round(totalCharsSum / app.pages.length),
+    minLines, maxLines, avgLines: (totalLinesSum / app.pages.length).toFixed(1),
+    charLimited, lineLimited, pixelOverflow
+  };
+}
+
+function renderDevPanel() {
+  if (!app.fileInfo || app.pages.length === 0) {
+    devContent.innerHTML = '<div class="dev-empty">No PDF loaded. Load a PDF to inspect state.</div>';
+    return;
+  }
+
+  const parts = [];
+  const section = (title, inner) => parts.push('<div class="dev-section"><h3>' + title + '</h3>' + inner + '</div>');
+  const line = (k, v, cls) =>
+    '<div class="dev-line"><span class="k">' + k + '</span><span class="v ' + (cls || '') + '">' + v + '</span></div>';
+
+  const total = app.pages.length;
+  const totalBooks = Math.ceil(total / PAGES_PER_BOOK);
+  const doneBooks = booksCompleted();
+  const chars = totalChars();
+  const rawChars = app.stats ? app.stats.rawChars : 0;
+  const rawPages = app.stats ? app.stats.pdfPages : 0;
+  const ps = computePageStats();
+
+  section('File', [
+    line('Name', escapeHtml(app.fileInfo.name)),
+    line('Size', formatBytes(app.fileInfo.size)),
+    line('Type', app.fileInfo.type || 'application/pdf')
+  ].join(''));
+
+  section('Extraction', [
+    line('PDF pages read', fmtNum(rawPages)),
+    line('Raw chars extracted', fmtNum(rawChars)),
+    line('Chars after filter', fmtNum(chars), app.filterHeaders ? 'good' : ''),
+    line('Load time', (app.stats ? app.stats.loadMs : 0) + ' ms'),
+    line('Extract time', (app.stats ? app.stats.extractMs : 0) + ' ms'),
+    line('Paginate time', (app.stats ? app.stats.paginateMs : 0) + ' ms')
+  ].join(''));
+
+  section('Detection', [
+    line('Filter active', app.filterHeaders ? 'ON' : 'OFF', app.filterHeaders ? 'good' : 'bad'),
+    line('Repeated lines found', fmtNum(app.repeatedSet.size)),
+    line('Threshold', '≥ ' + Math.max(3, Math.ceil(rawPages * REPEAT_THRESHOLD_RATIO)) + ' repeats'),
+    line('Edge lines scanned', EDGE_LINES + ' top + ' + EDGE_LINES + ' bottom')
+  ].join(''));
+
+  section('Pagination quality', ps ? [
+    line('Chars/page (min/avg/max)', ps.minChars + ' / ' + ps.avgChars + ' / ' + ps.maxChars),
+    line('Lines/page (min/avg/max)', ps.minLines + ' / ' + ps.avgLines + ' / ' + ps.maxLines),
+    line('Pages at char limit', fmtNum(ps.charLimited), ps.charLimited > 0 ? 'warn' : 'good'),
+    line('Pages at line limit', fmtNum(ps.lineLimited), ps.lineLimited > 0 ? 'warn' : 'good'),
+    line('Pages with pixel overflow', fmtNum(ps.pixelOverflow), ps.pixelOverflow > 0 ? 'bad' : 'good')
+  ].join('') : '<div class="dev-empty">—</div>');
+
+  section('Pagination config (editable)', [
+    '<div class="dev-line"><span class="k">MAX_CHARS <span style="color:#5a5a64">(game cap 256)</span></span><input type="number" class="dev-input" id="devMaxChars" value="' + MAX_CHARS + '" min="50" max="256"></div>',
+    '<div class="dev-line"><span class="k">MAX_LINES <span style="color:#5a5a64">(game cap 14)</span></span><input type="number" class="dev-input" id="devMaxLines" value="' + MAX_LINES + '" min="5" max="14"></div>',
+    '<div class="dev-line"><span class="k">MAX_PIXELS <span style="color:#5a5a64">(game cap 121)</span></span><input type="number" class="dev-input" id="devMaxPixels" value="' + MAX_PIXELS + '" min="60" max="121"></div>',
+    '<div class="dev-actions"><button class="dev-btn" data-dev="apply">Apply &amp; re-paginate</button><button class="dev-btn" data-dev="restore">Restore safe defaults</button></div>'
+  ].join(''));
+
+  let bookRows = '';
+  for (let b = 0; b < totalBooks; b++) {
+    const start = b * PAGES_PER_BOOK;
+    const end = Math.min(start + PAGES_PER_BOOK, total);
+    let d = 0;
+    for (let i = start; i < end; i++) if (app.done.has(i)) d++;
+    const count = end - start;
+    const pct = count > 0 ? (d / count) * 100 : 0;
+    const full = d === count ? ' full' : '';
+    bookRows += '<div class="dev-book-row' + full + '">' +
+      '<span class="bk-label">Book ' + String(b + 1).padStart(2, '0') + '</span>' +
+      '<div class="bk-bar"><div style="width:' + pct.toFixed(1) + '%"></div></div>' +
+      '<span class="bk-num">' + d + '/' + count + '</span></div>';
+  }
+  section('Book breakdown (' + doneBooks + ' / ' + totalBooks + ' complete)',
+    '<div class="dev-book-list">' + (bookRows || '<div class="dev-empty">—</div>') + '</div>');
+
+  const detectedRows = Array.from(app.repeatedSet).map((n) => {
+    const orig = app.repeatedOriginals.get(n) || n;
+    const count = app.repeatedCounts.get(n) || 0;
+    return '<div class="dev-list-row"><span class="txt" title="' + escapeHtml(orig) + '">' +
+      escapeHtml(orig) + '</span><span class="cnt">×' + count + '</span></div>';
+  }).join('');
+  section('Detected repeated lines',
+    detectedRows ? '<div class="dev-list">' + detectedRows + '</div>' : '<div class="dev-empty">None detected.</div>');
+
+  section('Actions', [
+    '<div class="dev-actions">',
+    '<button class="dev-btn" data-dev="redetect">Force re-detect headers</button>',
+    '<button class="dev-btn" data-dev="copyraw">Copy raw extracted text</button>',
+    '<button class="dev-btn" data-dev="export">Export state JSON</button>',
+    '<button class="dev-btn danger" data-dev="clear">Clear stored progress</button>',
+    '</div>'
+  ].join(''));
+
+  devContent.innerHTML = parts.join('');
+  devContent.querySelectorAll('[data-dev]').forEach((btn) =>
+    btn.addEventListener('click', () => handleDevAction(btn.dataset.dev))
+  );
+}
+
+async function handleDevAction(action) {
+  if (action === 'redetect') {
+    const detection = detectRepeatedLines(app.rawPageLines);
+    app.repeatedSet = detection.set;
+    app.repeatedOriginals = detection.originals;
+    app.repeatedCounts = detection.counts;
+    updateDetectedUI();
+    await repaginate();
+    showToast('Headers re-detected');
+  } else if (action === 'apply') {
+    const nc = parseInt(document.getElementById('devMaxChars').value, 10);
+    const nl = parseInt(document.getElementById('devMaxLines').value, 10);
+    const np = parseInt(document.getElementById('devMaxPixels').value, 10);
+    if (nc > 0) MAX_CHARS = nc;
+    if (nl > 0) MAX_LINES = nl;
+    if (np > 0) MAX_PIXELS = np;
+    await repaginate();
+    showToast(`Applied: ${MAX_CHARS}/${MAX_LINES}/${MAX_PIXELS}`);
+  } else if (action === 'restore') {
+    MAX_CHARS = 240; MAX_LINES = 14; MAX_PIXELS = 118;
+    await repaginate();
+    showToast('Restored safe defaults');
+  } else if (action === 'copyraw') {
+    const raw = app.rawPageLines.map((lines, i) => '=== Page ' + (i + 1) + ' ===\n' + lines.join('\n')).join('\n\n');
+    try { await navigator.clipboard.writeText(raw); showToast('Raw text copied'); }
+    catch (e) { showToast('Copy failed'); }
+  } else if (action === 'export') {
+    const state = {
+      file: app.fileInfo,
+      stats: app.stats,
+      limits: { MAX_CHARS, MAX_LINES, MAX_PIXELS },
+      totalPages: app.pages.length,
+      totalBooks: Math.ceil(app.pages.length / PAGES_PER_BOOK),
+      totalChars: totalChars(),
+      donePages: Array.from(app.done).sort((a, b) => a - b),
+      detectedRepeated: Array.from(app.repeatedSet).map((n) => ({
+        text: app.repeatedOriginals.get(n), count: app.repeatedCounts.get(n)
+      })),
+      pages: app.pages
+    };
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'bookforge-state-' + Date.now() + '.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('State exported');
+  } else if (action === 'clear') {
+    try { localStorage.removeItem(app.storageKey); } catch (e) {}
+    app.done.clear();
+    updateAll(); renderPage();
+    showToast('Stored progress cleared');
+    renderDevPanel();
+  }
+}
+</script>
+</body>
+</html>
